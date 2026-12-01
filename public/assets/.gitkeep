@@ -1,0 +1,4 @@
+# 静态像素资源目录：
+# - mascot.jpg  （已启用：右下角看板娘立绘，路径配置于 src/data/theme.ts）
+# - wallpaper.png （可选：自定义像素桌面壁纸，留空使用默认 PC-98 网点背景）
+# - avatar.png    （可选：关于我.txt 像素头像，配置于 src/data/profile.ts）

@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RETRO_OS // PC-98 视觉样板</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    /* =========================================
+       1. 核心设计令牌 (Design Tokens)
+       后续交给 ZCode 拆组件时直接复用这些变量
+       ========================================= */
+    :root {
+      --bg-desktop: #120e24;
+      --bg-grid-dot: #231c42;
+      --win-bg: #1e1b2e;
+      --win-inset-bg: #110e1c;
+      --win-border-light: #5c5385;
+      --win-border-dark: #0a0814;
+      --title-active-start: #004488;
+      --title-active-end: #66ccff;
+      --title-inactive: #312b4a;
+      --accent-cyan: #66ccff;
+      --accent-pink: #ff55aa;
+      --accent-green: #55ffaa;
+      --text-main: #e8e6f3;
+      --text-muted: #9890b8;
+      --taskbar-h: 38px;
+      --font-pixel: 'DotGothic16', 'Microsoft YaHei', monospace;
+      --font-en: 'Press Start 2P', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-desktop);
+      /* PC-98 风格网点/点阵背景 */
+      background-image:
+        radial-gradient(var(--bg-grid-dot) 1.5px, transparent 1.5px),
+        radial-gradient(var(--bg-grid-dot) 1.5px, var(--bg-desktop) 1.5px);
+      background-size: 16px 16px;
+      background-position: 0 0, 8px 8px;
+      color: var(--text-main);
+      font-family: var(--font-pixel);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* =========================================
+       2. 复古立体凹凸像素边框工具类
+       ========================================= */
+    .retro-outset {
+      background: var(--win-bg);
+      border-top: 2px solid var(--win-border-light);
+      border-left: 2px solid var(--win-border-light);
+      border-right: 2px solid var(--win-border-dark);
+      border-bottom: 2px solid var(--win-border-dark);
+      box-shadow: 2px 2px 0px #000;
+    }
+
+    .retro-inset {
+      background: var(--win-inset-bg);
+      border-top: 2px solid var(--win-border-dark);
+      border-left: 2px solid var(--win-border-dark);
+      border-right: 2px solid var(--win-border-light);
+      border-bottom: 2px solid var(--win-border-light);
+    }
+
+    .retro-btn {
+      background: #2b2640;
+      color: var(--text-main);
+      font-family: var(--font-pixel);
+      font-size: 13px;
+      padding: 4px 10px;
+      cursor: pointer;
+      border-top: 2px solid var(--win-border-light);
+      border-left: 2px solid var(--win-border-light);
+      border-right: 2px solid var(--win-border-dark);
+      border-bottom: 2px solid var(--win-border-dark);
+    }
+
+    .retro-btn:hover {
+      background: #383154;
+      color: var(--accent-cyan);
+    }
+
+    .retro-btn:active, .retro-btn.active {
+      border-top: 2px solid var(--win-border-dark);
+      border-left: 2px solid var(--win-border-dark);
+      border-right: 2px solid var(--win-border-light);
+      border-bottom: 2px solid var(--win-border-light);
+      transform: translate(1px, 1px);
+    }
+
+    /* =========================================
+       3. 桌面图标网格
+       ========================================= */
+    #desktop {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - var(--taskbar-h));
+      padding: 18px;
+    }
+
+    .icon-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      width: 96px;
+    }
+
+    .desktop-icon {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 4px;
+      cursor: pointer;
+      border: 1px dashed transparent;
+      text-align: center;
+    }
+
+    .desktop-icon:hover {
+      background: rgba(102, 204, 255, 0.12);
+      border-color: var(--accent-cyan);
+    }
+
+    .desktop-icon .icon-box {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      background: #25203b;
+      border: 2px solid var(--accent-cyan);
+      box-shadow: 3px 3px 0 #000;
+    }
+
+    .desktop-icon span {
+      font-size: 12px;
+      background: rgba(18, 14, 36, 0.85);
+      padding: 1px 4px;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    /* =========================================
+       4. 窗口系统
+       ========================================= */
+    .window {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      min-width: 280px;
+    }
+
+    .window.hidden {
+      display: none;
+    }
+
+    .title-bar {
+      height: 28px;
+      padding: 0 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--title-inactive);
+      cursor: grab;
+      border-bottom: 2px solid var(--win-border-dark);
+    }
+
+    .window.focused .title-bar {
+      background: linear-gradient(90deg, var(--title-active-start), var(--title-active-end));
+    }
+
+    .title-bar:active {
+      cursor: grabbing;
+    }
+
+    .title-text {
+      font-size: 13px;
+      font-weight: bold;
+      color: #fff;
+      text-shadow: 1px 1px 0 #000;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .win-controls {
+      display: flex;
+      gap: 4px;
+    }
+
+    .win-ctrl-btn {
+      width: 20px;
+      height: 18px;
+      font-family: var(--font-en);
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .win-body {
+      padding: 12px;
+      overflow-y: auto;
+      user-select: text;
+    }
+
+    /* =========================================
+       5. 示例窗口内部样式
+       ========================================= */
+    .rpg-header {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed var(--win-border-light);
+    }
+
+    .pixel-avatar {
+      width: 64px;
+      height: 64px;
+      background: #0d0a18;
+      border: 2px solid var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .stat-bar {
+      flex: 1;
+      height: 10px;
+      background: #0a0814;
+      border: 1px solid var(--win-border-light);
+    }
+
+    .stat-fill {
+      height: 100%;
+      background: var(--accent-cyan);
+    }
+
+    .stat-fill.pink {
+      background: var(--accent-pink);
+    }
+
+    /* 音乐播放器频谱 */
+    .lcd-screen {
+      padding: 10px;
+      margin-bottom: 10px;
+      color: var(--accent-cyan);
+      font-family: var(--font-en);
+      font-size: 10px;
+    }
+
+    .visualizer {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 36px;
+      margin-top: 8px;
+    }
+
+    .bar {
+      flex: 1;
+      background: var(--accent-cyan);
+      animation: bounce 0.6s infinite alternate ease-in-out;
+    }
+    .bar:nth-child(2) { animation-delay: 0.1s; background: var(--accent-pink); }
+    .bar:nth-child(3) { animation-delay: 0.25s; }
+    .bar:nth-child(4) { animation-delay: 0.05s; background: var(--accent-green); }
+    .bar:nth-child(5) { animation-delay: 0.3s; }
+    .bar:nth-child(6) { animation-delay: 0.15s; background: var(--accent-pink); }
+    .bar:nth-child(7) { animation-delay: 0.2s; }
+
+    @keyframes bounce {
+      0% { height: 20%; }
+      100% { height: 100%; }
+    }
+
+    /* 看板娘占位区 */
+    #mascot-zone {
+      position: absolute;
+      right: 24px;
+      bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      cursor: pointer;
+    }
+
+    #mascot-bubble {
+      margin-bottom: 8px;
+      padding: 8px 12px;
+      max-width: 220px;
+      font-size: 12px;
+      color: var(--accent-cyan);
+      display: none;
+    }
+
+    .mascot-placeholder {
+      width: 120px;
+      height: 150px;
+      border: 2px dashed var(--accent-pink);
+      background: rgba(255, 85, 170, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 12px;
+      color: var(--accent-pink);
+    }
+
+    /* =========================================
+       6. 底部任务栏
+       ========================================= */
+    #taskbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: var(--taskbar-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      z-index: 9000;
+      border-top: 2px solid var(--win-border-light);
+      background: var(--win-bg);
+    }
+
+    .taskbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .start-btn {
+      font-family: var(--font-en);
+      font-size: 11px;
+      color: var(--accent-cyan);
+      padding: 5px 10px;
+    }
+
+    .task-tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .taskbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #clock {
+      padding: 3px 8px;
+      font-family: var(--font-en);
+      font-size: 11px;
+      color: var(--accent-green);
+    }
+
+    /* =========================================
+       7. CRT 扫描线滤镜
+       ========================================= */
+    #crt-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.18),
+        rgba(0, 0, 0, 0.18) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.45);
+    }
+
+    #crt-overlay.off {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 桌面主区域 -->
+  <div id="desktop">
+    <!-- 左侧 5 个程序图标 -->
+    <div class="icon-grid">
+      <div class="desktop-icon" ondblclick="openWin('win-about')" onclick="playBeep(520, 0.04)">
+        <div class="icon-box">📄</div>
+        <span>关于我.txt</span>
+      </div>
+      <div class="desktop-icon" ondblclick="openWin('win-projects')" onclick="playBeep(520, 0.04)">
+        <div class="icon-box">📁</div>
+        <span>我的项目</span>
+      </div>
+      <div class="desktop-icon" ondblclick="openWin('win-music')" onclick="playBeep(520, 0.04)">
+        <div class="icon-box">🎵</div>
+        <span>音乐播放器</span>
+      </div>
+      <div class="desktop-icon" ondblclick="openWin('win-bbs')" onclick="playBeep(520, 0.04)">
+        <div class="icon-box">💬</div>
+        <span>BBS留言板</span>
+      </div>
+      <div class="desktop-icon" ondblclick="openWin('win-game')" onclick="playBeep(520, 0.04)">
+        <div class="icon-box">🕹️</div>
+        <span>小游戏</span>
+      </div>
+    </div>
+
+    <!-- 窗口 1：关于我.txt（默认打开） -->
+    <div id="win-about" class="window retro-outset focused" style="top: 36px; left: 145px; width: 420px; z-index: 10;">
+      <div class="title-bar">
+        <div class="title-text">📄 关于我.txt - 记事本</div>
+        <div class="win-controls">
+          <button class="retro-btn win-ctrl-btn" onclick="closeWin('win-about')">_</button>
+          <button class="retro-btn win-ctrl-btn" onclick="closeWin('win-about')">X</button>
+        </div>
+      </div>
+      <div class="win-body">
+        <div class="rpg-header">
+          <div class="pixel-avatar">🧙‍♂️</div>
+          <div style="flex: 1;">
+            <div style="color: var(--accent-cyan); font-weight: bold;">旅人 // LV.24</div>
+            <div style="font-size: 12px; color: var(--text-muted);">职业：赛博折腾家 / 装维术士</div>
+            <div class="stat-row">
+              <span>HP</span>
+              <div class="stat-bar"><div class="stat-fill" style="width: 85%;"></div></div>
+            </div>
+            <div class="stat-row">
+              <span>MP</span>
+              <div class="stat-bar"><div class="stat-fill pink" style="width: 68%;"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="retro-inset" style="padding: 10px; font-size: 13px;">
+          <p>> 欢迎来到我的 90 年代复古桌面。</p>
+          <p style="margin-top: 6px;">> 这里存放着我用 AI 折腾出来的各种小工具、像素实验和碎碎念。</p>
+          <p style="margin-top: 6px; color: var(--accent-pink);">> 状态：正在调试新玩具中..._</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 窗口 2：像素音乐播放器（默认打开展示） -->
+    <div id="win-music" class="window retro-outset" style="top: 320px; left: 320px; width: 320px; z-index: 9;">
+      <div class="title-bar">
+        <div class="title-text">🎵 PC-98 AUDIO PLAYER</div>
+        <div class="win-controls">
+          <button class="retro-btn win-ctrl-btn" onclick="closeWin('win-music')">_</button>
+          <button class="retro-btn win-ctrl-btn" onclick="closeWin('win-music')">X</button>
+        </div>
+      </div>
+      <div class="win-body">
+        <div class="retro-inset lcd-screen">
+          <div>NOW PLAYING: 8-BIT_NIGHT.MID</div>
+          <div class="visualizer">
+            <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+            <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          </div>
+        </div>
+        <div style="display: flex; gap: 6px; justify-content: center;">
+          <button class="retro-btn" onclick="playBeep(440, 0.08)">⏮</button>
+          <button class="retro-btn" onclick="playBeep(660, 0.1)">▶ 播放</button>
+          <button class="retro-btn" onclick="playBeep(330, 0.08)">⏸</button>
+          <button class="retro-btn" onclick="playBeep(440, 0.08)">⏭</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 窗口 3~5 占位（双击图标可打开） -->
+    <div id="win-projects" class="window retro-outset hidden" style="top: 80px; left: 220px; width: 380px;">
+      <div class="title-bar">
+        <div class="title-text">📁 我的项目 - Explorer</div>
+        <div class="win-controls"><button class="retro-btn win-ctrl-btn" onclick="closeWin('win-projects')">X</button></div>
+      </div>
+      <div class="win-body">
+        <div class="retro-inset" style="padding: 10px;">
+          <p style="color: var(--accent-cyan);">[工具] 电信装维工作流助手 (已完成)</p>
+          <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">光箱记录 + 工单甘特图 + SOP 检查单</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="win-bbs" class="window retro-outset hidden" style="top: 110px; left: 260px; width: 380px;">
+      <div class="title-bar">
+        <div class="title-text">💬 BBS 留言板 (Mock Mode)</div>
+        <div class="win-controls"><button class="retro-btn win-ctrl-btn" onclick="closeWin('win-bbs')">X</button></div>
+      </div>
+      <div class="win-body">
+        <div class="retro-inset" style="padding: 10px; font-size: 12px;">
+          <p><span style="color: var(--accent-pink);">#001</span> 管理员：欢迎留下你的足迹！</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="win-game" class="window retro-outset hidden" style="top: 90px; left: 300px; width: 320px;">
+      <div class="title-bar">
+        <div class="title-text">🕹️ NEON SNAKE.EXE</div>
+        <div class="win-controls"><button class="retro-btn win-ctrl-btn" onclick="closeWin('win-game')">X</button></div>
+      </div>
+      <div class="win-body" style="text-align: center;">
+        <div class="retro-inset" style="height: 160px; display: flex; align-items: center; justify-content: center; color: var(--accent-green); font-family: var(--font-en); font-size: 12px;">
+          PRESS START
+        </div>
+      </div>
+    </div>
+
+    <!-- 右下角看板娘占位 -->
+    <div id="mascot-zone" onclick="pokeMascot()">
+      <div id="mascot-bubble" class="retro-outset">欢迎光临！双击左侧图标打开程序~</div>
+      <div class="mascot-placeholder">
+        <span>[ 立绘/看板娘位 ]</span>
+        <span style="font-size: 11px; margin-top: 6px; color: var(--text-muted);">点我测试台词</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部任务栏 -->
+  <div id="taskbar">
+    <div class="taskbar-left">
+      <button class="retro-btn start-btn" onclick="playBeep(700, 0.06)">START</button>
+      <div class="task-tabs">
+        <button class="retro-btn" onclick="openWin('win-about')">📄 关于我.txt</button>
+        <button class="retro-btn" onclick="openWin('win-music')">🎵 音乐播放器</button>
+      </div>
+    </div>
+    <div class="taskbar-right">
+      <button id="btn-crt" class="retro-btn active" onclick="toggleCRT()">CRT: ON</button>
+      <button id="btn-sfx" class="retro-btn active" onclick="toggleSFX()">SFX: ON</button>
+      <div id="clock" class="retro-inset">00:00</div>
+    </div>
+  </div>
+
+  <!-- CRT 扫描线遮罩 -->
+  <div id="crt-overlay"></div>
+
+  <script>
+    let topZ = 20;
+    let sfxEnabled = true;
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    // 8-bit 提示音合成
+    function playBeep(freq = 600, duration = 0.05) {
+      if (!sfxEnabled) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    // 窗口置顶、打开、关闭
+    function focusWin(el) {
+      document.querySelectorAll('.window').forEach(w => w.classList.remove('focused'));
+      el.classList.add('focused');
+      el.style.zIndex = ++topZ;
+    }
+
+    function openWin(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      focusWin(el);
+      playBeep(880, 0.06);
+    }
+
+    function closeWin(id) {
+      document.getElementById(id).classList.add('hidden');
+      playBeep(300, 0.06);
+    }
+
+    // 窗口拖拽逻辑
+    document.querySelectorAll('.window').forEach(win => {
+      win.addEventListener('mousedown', () => focusWin(win));
+      const bar = win.querySelector('.title-bar');
+      bar.addEventListener('mousedown', (e) => {
+        if (e.target.tagName === 'BUTTON') return;
+        const shiftX = e.clientX - win.getBoundingClientRect().left;
+        const shiftY = e.clientY - win.getBoundingClientRect().top;
+
+        function onMove(ev) {
+          let newY = Math.max(0, ev.clientY - shiftY);
+          win.style.left = (ev.clientX - shiftX) + 'px';
+          win.style.top = newY + 'px';
+        }
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', () => {
+          document.removeEventListener('mousemove', onMove);
+        }, { once: true });
+      });
+    });
+
+    // 看板娘随机台词
+    const lines = [
+      '欢迎光临！双击左侧图标打开程序~',
+      '右下角可以随时开关 CRT 扫描线哦。',
+      '把这套 CSS 交给 ZCode，再也不怕画歪了！'
+    ];
+    let lineIdx = 0;
+    function pokeMascot() {
+      const bubble = document.getElementById('mascot-bubble');
+      bubble.textContent = lines[lineIdx++ % lines.length];
+      bubble.style.display = 'block';
+      playBeep(780, 0.05);
+    }
+
+    // CRT 与音效开关
+    function toggleCRT() {
+      const overlay = document.getElementById('crt-overlay');
+      const btn = document.getElementById('btn-crt');
+      const isOff = overlay.classList.toggle('off');
+      btn.textContent = isOff ? 'CRT: OFF' : 'CRT: ON';
+      btn.classList.toggle('active', !isOff);
+      playBeep(500, 0.04);
+    }
+
+    function toggleSFX() {
+      sfxEnabled = !sfxEnabled;
+      const btn = document.getElementById('btn-sfx');
+      btn.textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+      btn.classList.toggle('active', sfxEnabled);
+    }
+
+    // 像素时钟
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('clock').textContent = `${hh}:${mm}`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>

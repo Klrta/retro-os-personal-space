@@ -1,0 +1,208 @@
+@import "tailwindcss";
+
+/* =========================================
+   1. 核心设计令牌 (Design Tokens)
+   严格复刻 docs/ui-prototype.html 视觉基准
+   ========================================= */
+:root {
+  --bg-desktop: #120e24;
+  --bg-grid-dot: #231c42;
+  --win-bg: #1e1b2e;
+  --win-inset-bg: #110e1c;
+  --win-border-light: #5c5385;
+  --win-border-dark: #0a0814;
+  --title-active-start: #004488;
+  --title-active-end: #66ccff;
+  --title-inactive: #312b4a;
+  --accent-cyan: #66ccff;
+  --accent-pink: #ff55aa;
+  --accent-green: #55ffaa;
+  --text-main: #e8e6f3;
+  --text-muted: #9890b8;
+  --taskbar-h: 38px;
+  --font-pixel: 'DotGothic16', 'Zpix', 'Microsoft YaHei', monospace;
+  --font-en: 'Press Start 2P', monospace;
+}
+
+/* =========================================
+   2. 基础重置、网点桌面背景与复古滚动条
+   ========================================= */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-radius: 0;
+  }
+
+  html,
+  body,
+  #app {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-desktop);
+    /* PC-98 风格网点 / 点阵背景 (Dithering) */
+    background-image:
+      radial-gradient(var(--bg-grid-dot) 1.5px, transparent 1.5px),
+      radial-gradient(var(--bg-grid-dot) 1.5px, var(--bg-desktop) 1.5px);
+    background-size: 16px 16px;
+    background-position: 0 0, 8px 8px;
+    color: var(--text-main);
+    font-family: var(--font-pixel);
+    font-size: 14px;
+    line-height: 1.5;
+    user-select: none;
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* 所有像素图强制锐利点阵渲染，禁止浏览器插值模糊 */
+  img,
+  canvas {
+    image-rendering: pixelated;
+  }
+
+  /* 复古自定义滚动条 (WebKit / Chromium) */
+  ::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--win-inset-bg);
+    border-left: 1px solid var(--win-border-dark);
+    border-top: 1px solid var(--win-border-dark);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #2b2640;
+    border-top: 2px solid var(--win-border-light);
+    border-left: 2px solid var(--win-border-light);
+    border-right: 2px solid var(--win-border-dark);
+    border-bottom: 2px solid var(--win-border-dark);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #383154;
+  }
+
+  ::-webkit-scrollbar-thumb:active {
+    background: #312b4a;
+    border-top: 2px solid var(--win-border-dark);
+    border-left: 2px solid var(--win-border-dark);
+    border-right: 2px solid var(--win-border-light);
+    border-bottom: 2px solid var(--win-border-light);
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: var(--win-bg);
+  }
+
+  /* Firefox 复古滚动条回退 */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #5c5385 #110e1c;
+  }
+}
+
+/* =========================================
+   3. 复古立体凹凸像素边框工具类
+   ========================================= */
+@layer components {
+  .retro-outset {
+    background: var(--win-bg);
+    border-top: 2px solid var(--win-border-light);
+    border-left: 2px solid var(--win-border-light);
+    border-right: 2px solid var(--win-border-dark);
+    border-bottom: 2px solid var(--win-border-dark);
+    box-shadow: 2px 2px 0px #000;
+  }
+
+  .retro-inset {
+    background: var(--win-inset-bg);
+    border-top: 2px solid var(--win-border-dark);
+    border-left: 2px solid var(--win-border-dark);
+    border-right: 2px solid var(--win-border-light);
+    border-bottom: 2px solid var(--win-border-light);
+  }
+
+  .retro-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: #2b2640;
+    color: var(--text-main);
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    line-height: 1.2;
+    padding: 4px 10px;
+    cursor: pointer;
+    border-top: 2px solid var(--win-border-light);
+    border-left: 2px solid var(--win-border-light);
+    border-right: 2px solid var(--win-border-dark);
+    border-bottom: 2px solid var(--win-border-dark);
+    white-space: nowrap;
+  }
+
+  .retro-btn:hover:not(:disabled) {
+    background: #383154;
+    color: var(--accent-cyan);
+  }
+
+  .retro-btn:active:not(:disabled),
+  .retro-btn.active {
+    border-top: 2px solid var(--win-border-dark);
+    border-left: 2px solid var(--win-border-dark);
+    border-right: 2px solid var(--win-border-light);
+    border-bottom: 2px solid var(--win-border-light);
+    transform: translate(1px, 1px);
+  }
+
+  .retro-btn.active {
+    background: #221d36;
+    color: var(--accent-cyan);
+  }
+
+  .retro-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .retro-input {
+    background: var(--win-inset-bg);
+    color: var(--text-main);
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    padding: 5px 8px;
+    border-top: 2px solid var(--win-border-dark);
+    border-left: 2px solid var(--win-border-dark);
+    border-right: 2px solid var(--win-border-light);
+    border-bottom: 2px solid var(--win-border-light);
+    outline: none;
+    user-select: text;
+  }
+
+  .retro-input:focus {
+    outline: 1px solid var(--accent-cyan);
+    outline-offset: -1px;
+  }
+
+  .font-pixel {
+    font-family: var(--font-pixel);
+  }
+
+  .font-en {
+    font-family: var(--font-en);
+  }
+
+  .pixelated {
+    image-rendering: pixelated;
+  }
+}
