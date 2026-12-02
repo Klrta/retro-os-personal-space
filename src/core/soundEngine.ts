@@ -13,18 +13,37 @@ class SoundEngine {
 
   private bindAutoUnlock(): void {
     if (typeof window === 'undefined') return
+    const removeListeners = (): void => {
+      window.removeEventListener('pointerdown', unlock, true)
+      window.removeEventListener('click', unlock, true)
+      window.removeEventListener('keydown', unlock, true)
+    }
     const unlock = (): void => {
       this.unlocked = true
       const ctx = this.ensureContext()
-      if (ctx && ctx.state === 'suspended') {
-        void ctx.resume().catch(() => {
-          // 静默忽略浏览器自动播放策略限制
-        })
+      if (!ctx) {
+        removeListeners()
+        return
       }
-      window.removeEventListener('pointerdown', unlock, true)
-      window.removeEventListener('keydown', unlock, true)
+      if (ctx.state === 'running') {
+        removeListeners()
+        return
+      }
+      if (ctx.state === 'suspended') {
+        void ctx
+          .resume()
+          .then(() => {
+            if (ctx.state === 'running') {
+              removeListeners()
+            }
+          })
+          .catch(() => {
+            // 静默忽略浏览器自动播放策略限制，保留监听等待下一次有效手势
+          })
+      }
     }
     window.addEventListener('pointerdown', unlock, true)
+    window.addEventListener('click', unlock, true)
     window.addEventListener('keydown', unlock, true)
   }
 

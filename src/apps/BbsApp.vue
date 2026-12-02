@@ -41,6 +41,7 @@ const cooldownSeconds = ref<number>(0)
 
 let cooldownTimer: number | null = null
 let feedbackTimer: number | null = null
+let loadRequestSeq = 0
 
 const totalFloors = computed<number>(() => {
   if (messages.value.length === 0) return 0
@@ -102,23 +103,34 @@ function syncCooldownTicker(): void {
   }, 1000)
 }
 
-async function loadMessages(fromManualClick = false): Promise<void> {
-  if (isLoading.value) return
+async function loadMessages(
+  fromManualClick = false,
+  force = false,
+): Promise<void> {
+  if (isLoading.value && !force) return
   if (fromManualClick) {
     soundEngine.playClick()
   }
+  const reqId = ++loadRequestSeq
   isLoading.value = true
   loadError.value = ''
   try {
-    messages.value = await fetchMessages()
+    const fetched = await fetchMessages()
+    if (reqId === loadRequestSeq) {
+      messages.value = fetched
+    }
   } catch (err) {
-    loadError.value =
-      err instanceof Error ? err.message : '留言加载失败，请稍后重试。'
-    if (fromManualClick) {
-      soundEngine.playError()
+    if (reqId === loadRequestSeq) {
+      loadError.value =
+        err instanceof Error ? err.message : '留言加载失败，请稍后重试。'
+      if (fromManualClick) {
+        soundEngine.playError()
+      }
     }
   } finally {
-    isLoading.value = false
+    if (reqId === loadRequestSeq) {
+      isLoading.value = false
+    }
   }
 }
 
@@ -156,7 +168,7 @@ async function handleSubmit(): Promise<void> {
 
   isSubmitting.value = true
   try {
-    await postMessage({
+    const created = await postMessage({
       nickname: trimmedNick,
       avatar_id: selectedAvatarId.value,
       content: trimmedContent,
@@ -165,7 +177,11 @@ async function handleSubmit(): Promise<void> {
     soundEngine.playOpen()
     setFeedback('留言已投递至复古 BBS！', 'success')
     syncCooldownTicker()
-    await loadMessages(false)
+    if (!messages.value.some((item) => item.id === created.id)) {
+      const nextFloor = totalFloors.value + 1
+      messages.value = [{ ...created, floor: created.floor ?? nextFloor }, ...messages.value]
+    }
+    await loadMessages(false, true)
   } catch (err) {
     soundEngine.playError()
     if (err instanceof BbsCooldownError) {

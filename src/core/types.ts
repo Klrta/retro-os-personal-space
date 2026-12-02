@@ -1,6 +1,6 @@
 import type { Component } from 'vue'
 
-export type AppId = 'about' | 'projects' | 'music' | 'bbs' | 'game'
+export type AppId = 'about' | 'projects' | 'music' | 'bbs' | 'game' | 'notes'
 
 export interface AppConfig {
   id: AppId
@@ -107,3 +107,38 @@ export interface TrackItem {
   bpm?: number
   notes?: number[]
 }
+
+export interface NoteItem {
+  slug: string
+  title: string
+  category: string
+  tags: string[]
+  updatedAt: string
+  summary: string
+  wordCount: number
+  content: string
+}
+
+export type InlineToken =
+  | { type: 'text'; text: string }
+  | { type: 'bold'; text: string }
+  | { type: 'italic'; text: string }
+  | { type: 'strike'; text: string }
+  | { type: 'code'; text: string }
+  | { type: 'link'; text: string; url: string }
+
+export interface MarkdownListItem {
+  depth: number
+  ordered: boolean
+  marker: string
+  tokens: InlineToken[]
+}
+
+export type MarkdownBlock =
+  | { type: 'heading'; level: 1 | 2 | 3 | 4; tokens: InlineToken[] }
+  | { type: 'paragraph'; tokens: InlineToken[] }
+  | { type: 'list'; items: MarkdownListItem[] }
+  | { type: 'code'; lang: string; code: string }
+  | { type: 'quote'; lines: InlineToken[][] }
+  | { type: 'image'; alt: string; url: string }
+  | { type: 'hr' }

@@ -7,6 +7,16 @@ import type { AppId, WindowInstance } from './types'
 export const MOBILE_BREAKPOINT = 768
 export const TASKBAR_HEIGHT = 38
 export const TITLEBAR_HEIGHT = 28
+export const BOOT_STORAGE_KEY = 'retro_os_booted'
+
+function hasBootedInSession(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.sessionStorage.getItem(BOOT_STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 function getViewportSize(): { width: number; height: number } {
   if (typeof window === 'undefined') {
@@ -82,6 +92,8 @@ export const useWindowStore = defineStore('window', () => {
   const sfxEnabled = ref<boolean>(true)
   const startMenuOpen = ref<boolean>(false)
   const isMobile = ref<boolean>(getViewportSize().width < MOBILE_BREAKPOINT)
+  const bootCompleted = ref<boolean>(hasBootedInSession())
+  const activeNoteSlug = ref<string | null>(null)
 
   const openWindows = computed<WindowInstance[]>(() =>
     openOrder.value
@@ -213,11 +225,13 @@ export const useWindowStore = defineStore('window', () => {
   }
 
   function toggleCrt(): void {
+    startMenuOpen.value = false
     crtEnabled.value = !crtEnabled.value
     soundEngine.playClick()
   }
 
   function toggleSfx(): void {
+    startMenuOpen.value = false
     sfxEnabled.value = !sfxEnabled.value
     soundEngine.setMuted(!sfxEnabled.value)
     if (sfxEnabled.value) {
@@ -234,6 +248,24 @@ export const useWindowStore = defineStore('window', () => {
     startMenuOpen.value = false
   }
 
+  function markBootCompleted(): void {
+    bootCompleted.value = true
+    try {
+      window.sessionStorage.setItem(BOOT_STORAGE_KEY, '1')
+    } catch {
+      // 隐私模式禁用 sessionStorage 时静默降级
+    }
+  }
+
+  function setActiveNoteSlug(slug: string | null): void {
+    activeNoteSlug.value = slug
+  }
+
+  function openNoteBySlug(slug: string): void {
+    activeNoteSlug.value = slug
+    openApp('notes')
+  }
+
   return {
     windows,
     openOrder,
@@ -243,6 +275,8 @@ export const useWindowStore = defineStore('window', () => {
     sfxEnabled,
     startMenuOpen,
     isMobile,
+    bootCompleted,
+    activeNoteSlug,
     openWindows,
     openApp,
     focusWindow,
@@ -256,5 +290,8 @@ export const useWindowStore = defineStore('window', () => {
     toggleSfx,
     toggleStartMenu,
     closeStartMenu,
+    markBootCompleted,
+    setActiveNoteSlug,
+    openNoteBySlug,
   }
 })

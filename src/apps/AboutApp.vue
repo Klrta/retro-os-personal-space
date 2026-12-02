@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { soundEngine } from '@/core/soundEngine'
 import { useWindowStore } from '@/core/windowStore'
 import type { SocialLink } from '@/core/types'
@@ -8,6 +8,7 @@ import { PROFILE_DATA } from '@/data/profile'
 type MenuKey = 'file' | 'edit' | null
 
 const store = useWindowStore()
+const menuBarRef = ref<HTMLElement | null>(null)
 const openMenu = ref<MenuKey>(null)
 const showHelpModal = ref<boolean>(false)
 const avatarFailed = ref<boolean>(false)
@@ -16,6 +17,8 @@ const typedSignature = ref<string>('')
 
 let typeTimer: number | null = null
 let toastTimer: number | null = null
+let outsideListenerBound = false
+let hasTypedOnce = false
 
 const showAvatarImg = computed<boolean>(() => {
   const url = PROFILE_DATA.avatarUrl?.trim()
@@ -130,12 +133,45 @@ function clampPercent(value: number): number {
   return Math.min(100, Math.max(0, value))
 }
 
-onMounted(() => {
-  startTypewriter()
+function handleOutsideMenuPointerDown(e: PointerEvent): void {
+  if (!openMenu.value) return
+  const target = e.target as Node | null
+  if (menuBarRef.value && target && menuBarRef.value.contains(target)) {
+    return
+  }
+  openMenu.value = null
+}
+
+function unbindOutsideMenuListener(): void {
+  if (!outsideListenerBound) return
+  window.removeEventListener('pointerdown', handleOutsideMenuPointerDown, true)
+  outsideListenerBound = false
+}
+
+watch(openMenu, (menu) => {
+  if (menu !== null && !outsideListenerBound) {
+    window.addEventListener('pointerdown', handleOutsideMenuPointerDown, true)
+    outsideListenerBound = true
+  } else if (menu === null) {
+    unbindOutsideMenuListener()
+  }
 })
+
+// 等 BIOS 开机引导结束后再启动打字机动画，确保首次访客完整看到效果
+watch(
+  () => store.bootCompleted,
+  (completed) => {
+    if (completed && !hasTypedOnce) {
+      hasTypedOnce = true
+      startTypewriter()
+    }
+  },
+  { immediate: true },
+)
 
 onUnmounted(() => {
   clearTypeTimer()
+  unbindOutsideMenuListener()
   if (toastTimer !== null) {
     window.clearTimeout(toastTimer)
     toastTimer = null
@@ -146,7 +182,7 @@ onUnmounted(() => {
 <template>
   <div class="about-app" @click="closeMenus">
     <!-- 顶部记事本伪菜单栏 -->
-    <div class="menu-bar" role="menubar" aria-label="记事本菜单" @click.stop>
+    <div ref="menuBarRef" class="menu-bar" role="menubar" aria-label="记事本菜单" @click.stop>
       <div class="menu-items">
         <div class="menu-group">
           <button

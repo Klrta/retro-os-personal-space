@@ -685,7 +685,6 @@ onUnmounted(() => {
 
 .marquee-track {
   display: inline-flex;
-  gap: 28px;
   min-width: 100%;
 }
 
@@ -698,6 +697,7 @@ onUnmounted(() => {
   font-size: 12px;
   color: var(--accent-cyan);
   letter-spacing: 0.4px;
+  padding-right: 28px;
 }
 
 @keyframes retro-marquee {
@@ -768,7 +768,7 @@ onUnmounted(() => {
 .slider-track,
 .vol-track {
   position: relative;
-  height: 14px;
+  height: 16px;
   overflow: hidden;
 }
 
@@ -863,7 +863,7 @@ onUnmounted(() => {
 
 .vol-track {
   flex: 1;
-  height: 12px;
+  height: 16px;
 }
 
 .vol-num {

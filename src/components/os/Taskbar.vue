@@ -41,7 +41,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <footer id="taskbar" class="taskbar">
+  <footer id="taskbar" class="taskbar" @click.self="store.closeStartMenu()">
     <!-- 开始菜单弹出面板 -->
     <nav
       v-if="store.startMenuOpen"
@@ -80,7 +80,12 @@ onUnmounted(() => {
     </div>
 
     <!-- 中间：已打开窗口标签 -->
-    <div class="task-tabs" role="tablist" aria-label="已打开窗口">
+    <div
+      class="task-tabs"
+      role="tablist"
+      aria-label="已打开窗口"
+      @click.self="store.closeStartMenu()"
+    >
       <button
         v-for="win in store.openWindows"
         :key="win.id"
@@ -120,7 +125,11 @@ onUnmounted(() => {
       >
         SFX: {{ store.sfxEnabled ? 'ON' : 'OFF' }}
       </button>
-      <div class="clock retro-inset" aria-label="当前时间">
+      <div
+        class="clock retro-inset"
+        aria-label="当前时间"
+        @click="store.closeStartMenu()"
+      >
         {{ clockText }}
       </div>
     </div>

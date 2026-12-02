@@ -66,6 +66,7 @@ npm run preview
 | 项目作品集 | `src/data/projects.ts` | 增删项目，配置分类（`tool` / `game` / `web` / `other`）、状态、技术栈与外链（链接留空自动置灰禁用） |
 | 音乐歌单 | `src/data/playlist.ts` | 调整内置 8-bit 旋律，或在 `url` 字段填入外部 `.mp3` / `.ogg` 音频直链（外链加载失败自动回退 8-bit 合成） |
 | 壁纸与看板娘 | `src/data/theme.ts` | 配置壁纸路径、立绘路径与随机台词数组 `mascotLines` |
+| 公开笔记 | Obsidian + `npm run sync-notes` | 见下方「公开笔记（数字花园）维护指南」 |
 
 ### 如何放置并启用像素看板娘立绘与壁纸
 
@@ -85,6 +86,44 @@ export const THEME_CONFIG: ThemeConfig = {
 ```
 
 > 所有像素立绘、头像与壁纸已全局启用 `image-rendering: pixelated;`，缩放时不会出现浏览器插值模糊。
+
+---
+
+## 公开笔记（数字花园）维护指南
+
+桌面第 6 个应用 **`📓 我的笔记`** 展示从 Obsidian（含幕布导入笔记）精选发布的公开笔记，采用**严格白名单制：默认全部不公开，只有你明确勾选的笔记才会出现在网站上**。
+
+### 一次性配置
+
+1. 在项目根目录新建 `.env.local`（已被 `.gitignore` 忽略，不会提交到 Git），填入你的 Vault 本地路径：
+
+```env
+OBSIDIAN_VAULT_DIR=C:\Users\你的用户名\Documents\Obsidian Vault
+```
+
+### 日常发布流程（3 步）
+
+1. **Obsidian 里写/改笔记**，给想公开的笔记在顶部「文档属性」添加 `publish: true`（可选 `category: 分类名`、`tags`、`date: YYYY-MM-DD`、`summary: 一句话摘要`）。
+2. **本地运行**：
+
+```bash
+npm run sync-notes        # 正式同步
+npm run sync-notes -- --dry-run   # 仅预览不写入
+```
+
+3. **提交推送**：`git add -A && git commit -m "docs: sync notes" && git push`，Vercel 自动重新部署上线。
+
+### 隐私与安全机制
+
+- **永久黑名单双重保险**：`账号/`、`.obsidian/`、`.trash/`、`.git/`、`attachments/` 等目录被脚本硬编码永久排除，即使手滑勾了 `publish: true` 也绝不同步。
+- **严格白名单**：只有 YAML frontmatter 明确写 `publish: true` 的 `.md` 才会导出；幕布空壳文档自动跳过。
+- **元数据清洗**：`mubu_id` / `mubu_url` / `source` 等内部字段不会进入公开构建。
+- **配图处理**：笔记里的 Obsidian 双链图 `![[xxx.jpg]]` 自动转换为网页路径并拷贝至 `public/assets/notes/`；本机有 Python + Pillow 时自动等比压缩（最大宽 `1200px`），无 Pillow 环境时自动降级为直接拷贝原图并在终端提示。取消公开后再跑一次脚本，旧文章与孤立配图会被自动清理。
+- **前端防 XSS 红线**：笔记正文经 `src/core/markdownParser.ts` 解析为结构化 AST 后全部以 Vue `{{ }}` 纯文本渲染，**零 `v-html`**，笔记中出现的原始 HTML 标签只会按字面显示。
+
+### 笔记直链分享
+
+在《我的笔记》阅读页点击 **🔗 复制链接**，即得形如 `https://你的域名/#note=文章slug` 的直链；朋友打开该链接会自动弹出笔记窗口并直达对应文章。
 
 ---
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import { BOOT_STORAGE_KEY } from '@/core/windowStore'
 
 interface BootLine {
   text: string
@@ -7,8 +8,6 @@ interface BootLine {
   delay: number
   tag?: string
 }
-
-const BOOT_STORAGE_KEY = 'retro_os_booted'
 
 const BOOT_SEQUENCE: readonly BootLine[] = [
   {
@@ -97,7 +96,8 @@ function startFadeAndFinish(): void {
   timers.push(fadeTimer)
 }
 
-function handleSkipKey(): void {
+function handleSkipKey(e: KeyboardEvent): void {
+  e.preventDefault()
   finishImmediately()
 }
 

@@ -5,6 +5,7 @@ import ProjectsApp from '@/apps/ProjectsApp.vue'
 import MusicApp from '@/apps/MusicApp.vue'
 import BbsApp from '@/apps/BbsApp.vue'
 import GameApp from '@/apps/GameApp.vue'
+import NotesApp from '@/apps/NotesApp.vue'
 
 export const APP_LIST: readonly AppConfig[] = [
   {
@@ -71,6 +72,19 @@ export const APP_LIST: readonly AppConfig[] = [
     defaultY: 48,
     minWidth: 310,
     minHeight: 440,
+  },
+  {
+    id: 'notes',
+    title: '我的笔记 - Reader',
+    shortTitle: '我的笔记',
+    icon: '📓',
+    component: markRaw(NotesApp),
+    defaultWidth: 680,
+    defaultHeight: 490,
+    defaultX: 175,
+    defaultY: 42,
+    minWidth: 320,
+    minHeight: 340,
   },
 ]
 

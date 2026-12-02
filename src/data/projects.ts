@@ -38,7 +38,7 @@ export const PROJECTS_DATA: readonly ProjectItem[] = [
     icon: '🕹️',
     category: 'game',
     status: '开发中',
-    summary: 'UNMAKING 中的复古像素小游戏实验原型（占位）',
+    summary: '制作中的复古像素小游戏实验原型（占位）',
     description:
       '一个仍在打磨中的像素风同人小游戏原型：复古 CRT 质感、8-bit 芯片音效与手绘像素关卡，预计先放出可玩的 Web 试玩版，敬请期待。',
     techStack: ['TypeScript', 'Canvas 2D', 'Web Audio API'],

@@ -17,7 +17,7 @@ export const PROFILE_DATA: ProfileData = {
   ],
   bioParagraphs: [
     '白天背着光功率计跑装维现场，与光交箱和熔接机斗智斗勇。',
-    '业余用 AI 折腾小工具，在 CS2 里rush B，偶尔把灵感做成像素游戏和视频剪辑。',
+    '业余用 AI 折腾小工具，在 CS2 里 rush B，偶尔把灵感做成像素游戏和视频剪辑。',
     '这台 PC-98 桌面就是最新战利品，欢迎各路旅人留下足迹。',
   ],
   statusSignature: '状态：工单清零中，CS2 随时开黑，欢迎去 BBS 找我...',
